@@ -16,6 +16,7 @@ import net.kadookie.aptusassist.service.LoginService;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.TemporalAdjusters;
 import java.time.temporal.WeekFields;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -141,16 +142,20 @@ public class SlotController {
             @RequestParam(value = "freeOnly", defaultValue = "false") boolean freeOnly) {
         logger.debug("GET /slots called with passDate: {}, freeOnly: {}", passDateStr, freeOnly);
         LocalDate startDate;
-        try {
-            startDate = LocalDate.parse(passDateStr, DATE_FORMATTER);
-        } catch (Exception e) {
-            startDate = LocalDate.of(2025, 5, 12);
-            logger.warn("Invalid passDate: {}, defaulting to 2025-05-12", passDateStr);
+        if (passDateStr == null || passDateStr.isBlank()) {
+            startDate = LocalDate.now();
+            logger.debug("No passDate supplied, defaulting to current date: {}", startDate);
+        } else {
+            try {
+                startDate = LocalDate.parse(passDateStr, DATE_FORMATTER);
+            } catch (Exception e) {
+                startDate = LocalDate.now();
+                logger.warn("Invalid passDate: {}, defaulting to current week", passDateStr);
+            }
         }
 
-        startDate = startDate.with(DayOfWeek.MONDAY);
+        startDate = startDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         logger.debug("Adjusted startDate to Monday: {}", startDate);
-
         List<Slot> bookings = dbService.findAllSlots();
         logger.debug("Fetched {} bookings from database", bookings.size());
 

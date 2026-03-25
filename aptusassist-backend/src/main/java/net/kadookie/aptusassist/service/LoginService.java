@@ -323,13 +323,12 @@ public class LoginService {
 
                     if (finalResponse.body() != null) {
                         finalResponseBody = finalResponse.body().string();
-                        Document finalDoc = Jsoup.parse(finalResponseBody);
-                        String pageTitle = finalDoc.select("title").text();
-                        if (pageTitle.contains("Hem - Aptusportal")) {
+                        if (isAuthenticatedPortalPage(finalResponseBody)) {
                             response.setSuccess(true);
-                            response.setStatus("Login successful - Portal homepage reached");
+                            response.setStatus("Login successful - Portal page reached");
                             logger.info("Login successful for username: {}", username);
                         } else {
+                            String pageTitle = Jsoup.parse(finalResponseBody).select("title").text();
                             logger.error("Login validation failed: Expected portal homepage, got: {}", pageTitle);
                             response.setSuccess(false);
                             response.setStatus("Login failed - Unexpected page: " + pageTitle);
@@ -360,13 +359,12 @@ public class LoginService {
                     return response;
                 }
                 finalResponseBody = loginResponse.body().string();
-                Document finalDoc = Jsoup.parse(finalResponseBody);
-                String pageTitle = finalDoc.select("title").text();
-                if (pageTitle.contains("Hem - Aptusportal")) {
+                if (isAuthenticatedPortalPage(finalResponseBody)) {
                     response.setSuccess(true);
-                    response.setStatus("Login successful - Portal homepage reached");
+                    response.setStatus("Login successful - Portal page reached");
                     logger.info("Login successful for username: {}", username);
                 } else {
+                    String pageTitle = Jsoup.parse(finalResponseBody).select("title").text();
                     logger.error("Login validation failed: Expected portal homepage, got: {}", pageTitle);
                     response.setSuccess(false);
                     response.setStatus("Login failed - Unexpected page: " + pageTitle);
@@ -397,6 +395,32 @@ public class LoginService {
         }
 
         return response;
+    }
+
+    /**
+     * Validates that the returned HTML is an authenticated portal page rather than
+     * the login form.
+     */
+    private boolean isAuthenticatedPortalPage(String html) {
+        Document doc = Jsoup.parse(html);
+        String pageTitle = doc.select("title").text();
+
+        if (pageTitle.contains("Login")) {
+            return false;
+        }
+
+        boolean hasLoginForm = !doc.select("input[name=__RequestVerificationToken]").isEmpty()
+                && !doc.select("input#PasswordSalt").isEmpty();
+        if (hasLoginForm) {
+            return false;
+        }
+
+        boolean hasLogoutLink = html.contains("Logga ut") || html.contains("Logout");
+        boolean hasBookingSection = html.contains("CustomerBooking");
+        boolean hasKnownPortalTitle = pageTitle.contains("Hem - Aptusportal")
+                || pageTitle.contains("AptusPortal Styra");
+
+        return hasKnownPortalTitle || hasLogoutLink || hasBookingSection;
     }
 
     /**

@@ -76,6 +76,9 @@ public class SlotUpdateScheduler {
     /** External system password */
     private final String password;
 
+    /** Group ID for booking operations */
+    private final int bookingGroupId;
+
     /** Number of weeks to fetch data for */
     private final int weeksToFetch;
 
@@ -115,6 +118,7 @@ public class SlotUpdateScheduler {
             NotificationService notificationService,
             @Value("${APTUS_USERNAME}") String username,
             @Value("${APTUS_PASSWORD}") String password,
+            @Value("${APTUS_BOOKING_GROUP_ID}") int bookingGroupId,
             @Value("${APTUS_WEEKS:3}") int weeksToFetch) {
         this.loginService = loginService;
         this.bookingService = bookingService;
@@ -122,8 +126,10 @@ public class SlotUpdateScheduler {
         this.notificationService = notificationService;
         this.username = username;
         this.password = password;
+        this.bookingGroupId = bookingGroupId;
         this.weeksToFetch = weeksToFetch;
-        logger.info("SlotUpdateScheduler initialized with username: {}, weeksToFetch: {}", username, weeksToFetch);
+        logger.info("SlotUpdateScheduler initialized with username: {}, bookingGroupId: {}, weeksToFetch: {}", username,
+                bookingGroupId, weeksToFetch);
     }
 
     /**
@@ -196,7 +202,7 @@ public class SlotUpdateScheduler {
             String dateStr = weekStart.format(DATE_FORMATTER);
             logger.info("Fetching slots for week starting: {}", dateStr);
             try {
-                bookingService.fetchSlots(dateStr, "2", response);
+                bookingService.fetchSlots(dateStr, String.valueOf(bookingGroupId), response);
                 List<Map<String, String>> newSlots = response.getSlots();
                 if (newSlots == null) {
                     logger.error("No slots returned for week starting: {}. Skipping update.", dateStr);

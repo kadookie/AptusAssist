@@ -47,6 +47,15 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  */
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
+        private static final String[] LOCAL_ORIGIN_PATTERNS = {
+                        "http://localhost",
+                        "http://localhost:*",
+                        "http://127.0.0.1:*",
+                        "http://balneum.local",
+                        "http://balneum.local:*",
+                        "http://aa.liadov.net",
+        };
+
         /**
          * Configures path-specific CORS mappings for the application.
          * <p>
@@ -70,14 +79,14 @@ public class WebConfig implements WebMvcConfigurer {
         @Override
         public void addCorsMappings(CorsRegistry registry) {
                 registry.addMapping("/book")
-                                .allowedOrigins("http://localhost")
-                                .allowedMethods("POST")
-                                .allowedHeaders("Content-Type");
+                                .allowedOriginPatterns(LOCAL_ORIGIN_PATTERNS)
+                                .allowedMethods("POST", "OPTIONS")
+                                .allowedHeaders("*");
 
                 registry.addMapping("/slots")
-                                .allowedOrigins("http://localhost")
-                                .allowedMethods("GET")
-                                .allowedHeaders("Content-Type");
+                                .allowedOriginPatterns(LOCAL_ORIGIN_PATTERNS)
+                                .allowedMethods("GET", "OPTIONS")
+                                .allowedHeaders("*");
         }
 
 }
